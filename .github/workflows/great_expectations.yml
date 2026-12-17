@@ -1,0 +1,38 @@
+name: Great Expectations Validation
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  validate-data-quality:
+    runs-on: ubuntu-latest
+    containers:
+      - python:3.12-slim
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements.txt', 'data_quality/great_expectations/validate.py') }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install great-expectations pyspark
+
+      - name: Run Great Expectations validation
+        run: |
+          python -m data_quality.great_expectations.validate
