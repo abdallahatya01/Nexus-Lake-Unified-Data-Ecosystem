@@ -1,0 +1,76 @@
+name: lakehouse_gold_validation
+config_version: 1.0
+
+data_notebook_suite_name: gold_expectations
+
+expectation_suite_name: lakehouse_gold_suite
+
+datasource:
+  name: lakehouse_datasource
+  class_name: Datasource
+  execution_engine:
+    class_name: SparkDFExecutionEngine
+  data_connectors:
+    default_runtime_data_connector_name:
+      class_name: RuntimeDataConnector
+      batch_identifiers:
+        - default_identifier_name
+
+validation_operators:
+  action_list_operator:
+    class_name: ActionListValidationOperator
+    action_list:
+      - name: store_validation_result
+        action:
+          class_name: StoreValidationResultAction
+      - name: store_evaluation_params
+        action:
+          class_name: StoreEvaluationParametersAction
+      - name: update_data_docs
+        action:
+          class_name: UpdateDataDocsAction
+
+expectations:
+  - expectation_type: expect_table_columns_to_match_set
+    kwargs:
+      column_set:
+        - user_id
+        - portfolio_id
+        - portfolio_name
+        - base_currency
+        - total_trades
+        - total_volume
+        - total_fees
+        - net_position
+        - risk_score
+        - risk_category
+        - updated_at
+  - expectation_type: expect_column_values_to_not_be_null
+    kwargs:
+      column: user_id
+  - expectation_type: expect_column_values_to_be_unique
+    kwargs:
+      column: user_id
+  - expectation_type: expect_column_values_to_be_between
+    kwargs:
+      column: total_trades
+      min_value: 0
+  - expectation_type: expect_column_values_to_be_between
+    kwargs:
+      column: total_volume
+      min_value: 0
+  - expectation_type: expect_column_values_to_be_between
+    kwargs:
+      column: risk_score
+      min_value: 0
+      max_value: 10
+  - expectation_type: expect_column_values_to_be_in_set
+    kwargs:
+      column: risk_category
+      value_set:
+        - LOW
+        - MEDIUM
+        - HIGH
+  - expectation_type: expect_column_values_to_not_be_null
+    kwargs:
+      column: updated_at

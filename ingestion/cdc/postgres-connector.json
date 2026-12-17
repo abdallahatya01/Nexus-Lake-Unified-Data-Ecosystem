@@ -1,0 +1,19 @@
+{
+  "name": "financial-postgres-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "platform",
+    "database.password": "change_me_local",
+    "database.dbname": "financial_db",
+    "topic.prefix": "pg_financial",
+    "plugin.name": "pgoutput",
+    "decimal.handling.mode": "string",
+    "publication.name": "dbz_publication",
+    "publication.autocreate.mode": "filtered",
+    "table.include.list": "public.users,public.portfolios,public.crypto_trades,public.transactions,public.market_data,public.risk_metrics,public.wallets,public.audit_log",
+    "slot.name": "financial_slot",
+    "snapshot.mode": "initial"
+  }
+}
