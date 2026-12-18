@@ -1,0 +1,67 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 30s
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: []
+
+# Load rules
+rule_files: []
+
+scrape_configs:
+  # --- Prometheus itself ---
+  - job_name: prometheus
+    static_configs:
+      - targets: ['prometheus:9090']
+
+  # --- Kafka Exporter ---
+  - job_name: kafka-exporter
+    static_configs:
+      - targets: ['kafka-exporter:9308']
+    metrics_path: /metrics
+    scheme: http
+
+  # --- Spark UI and metrics ---
+  - job_name: spark
+    static_configs:
+      - targets: ['spark:4040']
+    params:
+      format: ['prometheus']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __metrics_path__
+        replacement: '/api/v1/applications'
+
+  # --- Airflow StatsD Exporter ---
+  - job_name: airflow-statsd
+    static_configs:
+      - targets: ['statsd-exporter:9102']
+    metrics_path: /metrics
+    scheme: http
+
+  # --- SeaweedFS ---
+  - job_name: seaweedfs
+    static_configs:
+      - targets: ['seaweedfs:9333']
+    metrics_path: /metrics
+    scheme: http
+
+  # --- cAdvisor ---
+  - job_name: cadvisor
+    static_configs:
+      - targets: ['cadvisor:8080']
+
+  # --- PostgreSQL exporter (if installed) ---
+  # Requires dedicated exporter; commented out to save memory and avoid false DOWN targets
+  # - job_name: postgresql
+  #   static_configs:
+  #     - targets: ['postgres:9187']
+
+  # --- Cassandra exporter (if installed) ---
+  # Requires dedicated exporter; commented out to save memory and avoid false DOWN targets
+  # - job_name: cassandra
+  #   static_configs:
+  #     - targets: ['cassandra:7199']

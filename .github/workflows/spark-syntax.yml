@@ -1,0 +1,42 @@
+name: Spark Job Syntax Check
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  check-syntax:
+    runs-on: ubuntu-latest
+    containers:
+      - python:3.12-slim
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Cache pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-${{ runner.os }}-${{ hashFiles('requirements.txt') }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyspark
+
+      - name: Check Python syntax for Spark jobs
+        run: |
+          python -m py_compile batch/spark/jobs/bronze_to_silver.py
+          python -m py_compile batch/spark/jobs/silver_to_gold.py
+          python -m py_compile batch/spark/jobs/gold_to_cassandra.py
+          python -m py_compile streaming/spark/jobs/crypto_trades_stream.py
+          echo "All Spark job syntax checks passed"

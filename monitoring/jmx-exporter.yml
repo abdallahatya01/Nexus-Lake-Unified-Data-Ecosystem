@@ -1,0 +1,53 @@
+jmxExporter:
+  enabled: true
+  kafka:
+    metricsPath: /metrics
+    collectionNames:
+      - broker
+      - topic
+      - consumer
+      - controller
+    jmxUrl: service:jmx:rmi:///jmxrmi
+    refreshFrequencyInSeconds: 10
+    durationUnits: ms
+    dropNonNumeric: true
+    alwaysPreferMBean: false
+    ignoreJMXObjectNames:
+      - '^java.'
+      - '^javax.'
+      - '^sun.'
+    metricsIteratorRegistryRefreshSeconds: 60
+    numberOfHistoryItems: 10
+    includes:
+      - /opt/jmx-exporter/extra/*.yml
+    templates: /opt/jmx-exporter/templates
+    jmxTokenAuth:
+      enabled: false
+      token: ''
+
+  # Generic JMX settings
+  rmi:
+    host: localhost
+    port: 5556
+    ssl: false
+    username:
+    password:
+
+  # If you need to customize the RMI connection
+  rmiContainer:
+    enabled: false
+    port: 5556
+    host: localhost
+
+  # Recording rules
+  recordingRules: []
+
+  # Knowledge of kafka specific MBeans
+  kafka:
+    enabled: true
+    brokers: 1
+    # The broker metric set covers a wide range of Kafka broker metrics
+    # including under-replicated partitions, ISR, log stats, etc.
+    # Topic metrics cover topic-level stats like retention, leader, partitions
+    # Consumer metrics cover consumer group lag and offset stats
+    # Controller metrics cover controller election, leadership changes, etc.

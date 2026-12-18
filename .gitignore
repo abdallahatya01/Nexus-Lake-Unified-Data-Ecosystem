@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.dist/
+.build/
+venv/
+env/
+ENV/
+venv/
+env.bak/
+env.cfg/
+pep517/
+*.egg
+
+# Data quality / Great Expectations
+.data_quality/great_expectations/uncommitted/
+.data_quality/great_expectations/.git/
+*.gx/.*
+
+# Docker
+.dockerinit
+docker-compose.override.yml
+*.log
+
+# Environment
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Spark
+spark-checkpoints/
+
+# Monitoring
+monitoring/prometheus/*
+monitoring/grafana/dashboards/*
+
+# Orchestration
+.airflow/
+dags/*.py.cache
+
+# Ingestion
+ingestion/producers/__pycache__/
+
+# Testing
+tests/**/*.pyc
+.pytest_cache/
