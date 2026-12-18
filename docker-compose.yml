@@ -91,7 +91,7 @@ services:
     image: quay.io/debezium/connect:2.7
     mem_limit: 768m
     profiles: [infrastructure]
-    depends_on: [kafka, postgres]
+    depends_on: [kafka, postgres, apicurio]
     ports: ["8083:8083"]
     environment:
       BOOTSTRAP_SERVERS: kafka:29092
@@ -99,6 +99,7 @@ services:
       CONFIG_STORAGE_TOPIC: _connect_configs
       OFFSET_STORAGE_TOPIC: _connect_offsets
       STATUS_STORAGE_TOPIC: _connect_status
+      ENABLE_APICURIO_CONVERTERS: "true"
       KEY_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       VALUE_CONVERTER: org.apache.kafka.connect.json.JsonConverter
       KEY_CONVERTER_SCHEMAS_ENABLE: "false"
@@ -153,6 +154,7 @@ services:
       S3_ENDPOINT: http://seaweedfs:8333
       S3_ACCESS_KEY: admin
       S3_SECRET_KEY: password
+      APICURIO_REGISTRY_URL: http://apicurio:8080/apis/registry/v2
       CASSANDRA_HOST: cassandra
       CASSANDRA_PORT: "9042"
     networks: [platform]
@@ -162,7 +164,7 @@ services:
     build: ./docker/spark
     mem_limit: 1536m
     profiles: [processing]
-    depends_on: [kafka, nessie, seaweedfs]
+    depends_on: [kafka, nessie, seaweedfs, apicurio]
     volumes:
       - ./streaming:/opt/project/streaming
       - spark_checkpoints:/checkpoints
@@ -173,6 +175,7 @@ services:
       S3_ENDPOINT: http://seaweedfs:8333
       S3_ACCESS_KEY: admin
       S3_SECRET_KEY: password
+      APICURIO_REGISTRY_URL: http://apicurio:8080/apis/registry/v2
     restart: unless-stopped
     networks: [platform]
     command:
@@ -183,6 +186,7 @@ services:
         --driver-memory 1g
         --conf spark.sql.shuffle.partitions=4
         --conf spark.default.parallelism=2
+        --py-files /opt/project/streaming/spark/jobs/apicurio_avro.py
         --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1,org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.6.1,org.apache.iceberg:iceberg-aws-bundle:1.6.1
         /opt/project/streaming/spark/jobs/crypto_trades_stream.py
 

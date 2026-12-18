@@ -2,6 +2,9 @@
 import os
 
 from pyspark.sql import SparkSession, functions as F
+from pyspark.sql.types import StringType
+
+from apicurio_avro import decode_avro_to_json
 
 TABLES = [
     "users",
@@ -20,6 +23,9 @@ KAFKA_TOPICS = os.getenv(
     "KAFKA_TOPICS", ",".join(f"pg_financial.public.{table}" for table in TABLES)
 )
 CHECKPOINT_LOCATION = os.getenv("CHECKPOINT_LOCATION", "/checkpoints/cdc_bronze")
+APICURIO_REGISTRY_URL = os.getenv(
+    "APICURIO_REGISTRY_URL", "http://apicurio:8080/apis/registry/v2"
+)
 
 spark = (
     SparkSession.builder.appName("cdc-to-iceberg-bronze")
@@ -46,11 +52,13 @@ raw = (
     .load()
 )
 
-bronze = raw.selectExpr(
-    "CAST(key AS STRING) AS message_key",
-    "CAST(value AS STRING) AS payload",
-    "topic",
-    "timestamp AS kafka_timestamp",
+decode_avro = F.udf(decode_avro_to_json, StringType())
+
+bronze = raw.select(
+    decode_avro(F.col("key"), F.lit(APICURIO_REGISTRY_URL)).alias("message_key"),
+    decode_avro(F.col("value"), F.lit(APICURIO_REGISTRY_URL)).alias("payload"),
+    F.col("topic"),
+    F.col("timestamp").alias("kafka_timestamp"),
 )
 
 spark.sql("CREATE NAMESPACE IF NOT EXISTS lake.bronze")

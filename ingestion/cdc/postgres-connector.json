@@ -15,10 +15,22 @@
     "table.include.list": "public.users,public.portfolios,public.crypto_trades,public.transactions,public.market_data,public.risk_metrics,public.wallets,public.audit_log",
     "slot.name": "financial_slot",
     "snapshot.mode": "initial",
-    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
-    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
-    "value.converter.schemas.enable": "true",
-    "key.converter.schemas.enable": "true",
-    "schema.registry.url": "http://apicurio:8081"
+    "value.converter": "io.apicurio.registry.utils.converter.AvroConverter",
+    "value.converter.apicurio.registry.url": "http://apicurio:8080/apis/registry/v2",
+    "value.converter.apicurio.registry.auto-register": "true",
+    "value.converter.apicurio.registry.find-latest": "true",
+    "value.converter.apicurio.registry.as-confluent": "true",
+    "value.converter.apicurio.registry.headers.enabled": "false",
+    "value.converter.schemas.enable": "false",
+    "value.converter.apicurio.use-id": "globalId",
+    "key.converter": "io.apicurio.registry.utils.converter.AvroConverter",
+    "key.converter.apicurio.registry.url": "http://apicurio:8080/apis/registry/v2",
+    "key.converter.apicurio.registry.auto-register": "true",
+    "key.converter.apicurio.registry.find-latest": "true",
+    "key.converter.apicurio.registry.as-confluent": "true",
+    "key.converter.apicurio.registry.headers.enabled": "false",
+    "key.converter.schemas.enable": "false",
+    "key.converter.apicurio.use-id": "globalId",
+    "schema.name.adjustment.mode": "avro"
   }
 }
