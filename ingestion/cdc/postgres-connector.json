@@ -14,6 +14,11 @@
     "publication.autocreate.mode": "filtered",
     "table.include.list": "public.users,public.portfolios,public.crypto_trades,public.transactions,public.market_data,public.risk_metrics,public.wallets,public.audit_log",
     "slot.name": "financial_slot",
-    "snapshot.mode": "initial"
+    "snapshot.mode": "initial",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "true",
+    "key.converter.schemas.enable": "true",
+    "schema.registry.url": "http://apicurio:8081"
   }
 }

@@ -217,6 +217,10 @@ services:
       AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
       _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
       _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-change_me}
+      AIRFLOW__STATSD__ENABLED: "true"
+      AIRFLOW__STATSD__HOST: "statsd-exporter"
+      AIRFLOW__STATSD__PORT: "8125"
+      AIRFLOW__STATSD__PREFIX: "airflow"
     volumes:
       - ./orchestration/airflow/dags:/opt/airflow/dags
       - ./batch:/opt/project/batch
@@ -246,6 +250,44 @@ services:
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     networks: [platform]
 
+# ---- Monitoring Services ----
+
+  kafka-exporter:
+    image: danielqsj/kafka-exporter:latest
+    mem_limit: 128m
+    profiles: [monitoring]
+    command:
+      - "--kafka.server=kafka:29092"
+      - "--web.listen-address=:9308"
+      - "--log.level=info"
+    ports:
+      - "9308:9308"
+    networks: [platform]
+
+  statsd-exporter:
+    image: prom/statsd-exporter:v1.34.0
+    mem_limit: 96m
+    profiles: [monitoring]
+    command:
+      - "--statsd.listen-addr=:8125"
+      - "--log.level=info"
+    environment:
+      - STATSD_DEFAULT_INTERVAL=10s
+    networks: [platform]
+
+  cadvisor:
+    image: google/cadvisor:v0.47.0
+    mem_limit: 256m
+    profiles: [monitoring]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+      - /var/run:/var/run:rw
+    cap_drop:
+      - ALL
+    networks: [platform]
+
 volumes:
   postgres_data:
   kafka_data:
@@ -253,6 +295,7 @@ volumes:
   spark_checkpoints:
   pgadmin_data:
   cassandra_data:
+  cvisor_data:
 
 networks:
   platform:
