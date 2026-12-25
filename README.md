@@ -72,7 +72,7 @@ Prometheus and Grafana provide optional monitoring.
 - Debezium's PostgreSQL connector captures inserts, updates, and deletes from the PostgreSQL WAL.
 - Kafka Connect publishes records to `pg_financial.public.*` topics.
 - The connector uses Apicurio's Avro key and value converters, with automatic schema registration.
-- Avro records use Confluent-compatible schema-ID framing. The Spark consumer resolves each global ID through the Apicurio Registry API.
+- Avro records use Confluent-compatible schema-ID framing. The Spark consumer resolves each global ID through the Apicurio Registry API, accepts both direct schema JSON and `content`-wrapped responses, and loads referenced named schemas used by Debezium.
 - Connector configuration is in `ingestion/cdc/postgres-connector.json`.
 - The Connect container enables its bundled converters with `ENABLE_APICURIO_CONVERTERS=true`.
 
@@ -100,6 +100,11 @@ Prometheus and Grafana provide optional monitoring.
 
 - Airflow DAGs are in `orchestration/airflow/dags/`.
 - The batch pipeline coordinates Bronze, Silver, and Gold processing, validation, and Cassandra synchronization.
+- `iceberg_table_maintenance` runs daily at 03:15 UTC and can also be triggered manually. It creates one task per Iceberg table, with bounded retries and per-table task concurrency.
+- `lakehouse/iceberg/maintenance_policies.json` defines each layer's compaction target, minimum input files, snapshot retention, orphan-file safety age, and minimum retained snapshots. The maintenance job retries recognized Iceberg commit conflicts, including stale snapshot-history and manifest-validation conflicts; each retry invokes the procedure again to plan against the latest table state.
+- Orphan files and expired snapshots are retained for at least 14 days in Bronze and Silver and 30 days in Gold. Tables not yet created are explicitly skipped. Maintenance does not change streaming or batch writers.
+- Maintenance operation, duration, conflict-retry, and Airflow task metrics are sent to the existing StatsD exporter and are available in the provisioned **Iceberg Maintenance** Grafana dashboard when the monitoring profile is running.
+- Bronze Great Expectations validation is fail-fast: if required Bronze inputs are missing or validation fails, downstream batch transformations do not run.
 - Great Expectations suites and the validation runner are in `data_quality/great_expectations/`.
 - These services are separate from the core CDC-to-Iceberg startup command.
 
@@ -219,8 +224,25 @@ docker compose --profile infrastructure --profile processing exec -T cassandra c
 | Cassandra | `localhost:9042` | Serving database |
 | Nessie | `http://localhost:19120` | Iceberg catalog API |
 | SeaweedFS | `http://localhost:8333` | S3-compatible API |
+| Airflow | `http://localhost:8088` | DAG UI; orchestration profile |
 
 Airflow, Prometheus, and Grafana are defined in the optional `orchestration` and `monitoring` Compose profiles. The core startup does not require these profiles.
+
+To start the optional orchestration and monitoring services alongside the data platform:
+
+```bash
+docker compose --profile infrastructure --profile processing --profile orchestration --profile monitoring up -d --build
+```
+
+The maintenance DAG runs on its daily schedule after Airflow is available; select `iceberg_table_maintenance` in the Airflow UI to trigger a manual run. Run the local automated tests with `python -m pytest`.
+
+The Airflow webserver is configured with one worker and longer master/worker timeouts for local resource limits. If you change these settings after the container is already running, recreate the Airflow service to apply them:
+
+```bash
+docker compose --profile orchestration up -d --no-deps --force-recreate airflow
+```
+
+This restarts the Airflow service briefly but does not edit DAG files or change their schedules. To avoid interrupting a task, wait for active DAG runs to finish before recreating the service.
 
 ## Spark Jobs
 
@@ -231,6 +253,7 @@ Airflow, Prometheus, and Grafana are defined in the optional `orchestration` and
 | `batch/spark/jobs/bronze_to_silver.py` | Parse CDC envelopes, deduplicate, and write typed Silver tables |
 | `batch/spark/jobs/silver_to_gold.py` | Build Gold analytical aggregates |
 | `batch/spark/jobs/gold_to_cassandra.py` | Write selected Gold datasets to Cassandra |
+| `lakehouse/iceberg/maintenance.py` | Compact files, expire snapshots, remove orphan files, and rewrite manifests |
 
 ## Data Quality
 
@@ -300,8 +323,9 @@ The Airflow DAGs are:
 
 - `lakehouse_full_pipeline`: coordinates Bronze validation, Bronze-to-Silver, Silver validation, Silver-to-Gold, Gold validation, Cassandra synchronization, and Cassandra validation.
 - `streaming_pipeline_monitor`: checks the streaming producer, Bronze stream, Kafka topics, and Bronze data.
+- `iceberg_table_maintenance`: runs per-table compaction, snapshot expiration, orphan-file cleanup, and manifest optimization across Bronze, Silver, and Gold, using layer policies, Nessie reference safeguards, and bounded conflict retries.
 
-Monitoring configuration is under `monitoring/`. Prometheus, Grafana, and exporter services are defined in the Compose monitoring profile. The optional orchestration and monitoring profiles are separate from the core data path and may require image or dependency updates for a given environment.
+Maintenance policies and operational details are in `lakehouse/iceberg/README.md`. Monitoring configuration is under `monitoring/`. Prometheus, Grafana, and exporter services are defined in the Compose monitoring profile. The optional orchestration and monitoring profiles are separate from the core data path and may require image or dependency updates for a given environment.
 
 ## Repository Layout
 

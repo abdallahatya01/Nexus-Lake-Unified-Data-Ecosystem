@@ -1,0 +1,52 @@
+{
+  "bronze": {
+    "tables": [
+      "users_raw",
+      "portfolios_raw",
+      "crypto_trades_raw",
+      "transactions_raw",
+      "market_data_raw",
+      "risk_metrics_raw",
+      "wallets_raw",
+      "audit_log_raw"
+    ],
+    "target_file_size_bytes": 134217728,
+    "min_input_files": 10,
+    "snapshot_retention_days": 14,
+    "orphan_retention_days": 14,
+    "retain_last_snapshots": 10
+  },
+  "silver": {
+    "tables": [
+      "users",
+      "portfolios",
+      "crypto_trades",
+      "transactions",
+      "market_data",
+      "risk_metrics",
+      "wallets",
+      "audit_log"
+    ],
+    "target_file_size_bytes": 268435456,
+    "min_input_files": 5,
+    "snapshot_retention_days": 14,
+    "orphan_retention_days": 14,
+    "retain_last_snapshots": 10
+  },
+  "gold": {
+    "tables": [
+      "user_portfolio_summary",
+      "daily_symbol_stats",
+      "user_risk_profile",
+      "wallet_summary",
+      "top_symbols_by_volume",
+      "hourly_market_summary",
+      "audit_summary"
+    ],
+    "target_file_size_bytes": 536870912,
+    "min_input_files": 5,
+    "snapshot_retention_days": 30,
+    "orphan_retention_days": 30,
+    "retain_last_snapshots": 20
+  }
+}

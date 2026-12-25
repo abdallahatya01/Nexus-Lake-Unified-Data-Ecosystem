@@ -53,7 +53,7 @@ with DAG(
     # ---- Bronze validation (blocks downstream when ingestion is missing) ----
     ge_validate_bronze = BashOperator(
         task_id="ge_validate_bronze",
-        bash_command=f"{SPARK_SUBMIT} {VALIDATE_SCRIPT} --layer bronze || true",
+        bash_command=f"{SPARK_SUBMIT} {VALIDATE_SCRIPT} --layer bronze",
     )
 
     # ---- Bronze to Silver ----

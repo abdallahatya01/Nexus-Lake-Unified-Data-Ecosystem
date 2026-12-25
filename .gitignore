@@ -41,6 +41,7 @@ spark-checkpoints/
 # Monitoring
 monitoring/prometheus/*
 monitoring/grafana/dashboards/*
+!monitoring/grafana/dashboards/iceberg-maintenance.json
 
 # Orchestration
 .airflow/

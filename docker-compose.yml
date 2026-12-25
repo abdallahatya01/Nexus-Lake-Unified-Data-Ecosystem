@@ -146,6 +146,7 @@ services:
       - ./streaming:/opt/project/streaming
       - ./batch:/opt/project/batch
       - ./data_quality:/opt/project/data_quality
+      - ./lakehouse/iceberg:/opt/project/lakehouse/iceberg:ro
       - spark_checkpoints:/checkpoints
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
@@ -221,14 +222,18 @@ services:
       AIRFLOW__CORE__MAX_ACTIVE_TASKS_PER_DAG: "2"
       _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
       _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-change_me}
-      AIRFLOW__STATSD__ENABLED: "true"
-      AIRFLOW__STATSD__HOST: "statsd-exporter"
-      AIRFLOW__STATSD__PORT: "8125"
-      AIRFLOW__STATSD__PREFIX: "airflow"
+      AIRFLOW__METRICS__STATSD_ON: "true"
+      AIRFLOW__METRICS__STATSD_HOST: "statsd-exporter"
+      AIRFLOW__METRICS__STATSD_PORT: "8125"
+      AIRFLOW__METRICS__STATSD_PREFIX: "airflow"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+      AIRFLOW__WEBSERVER__WEB_SERVER_MASTER_TIMEOUT: "300"
+      AIRFLOW__WEBSERVER__WEB_SERVER_WORKER_TIMEOUT: "180"
     volumes:
       - ./orchestration/airflow/dags:/opt/airflow/dags
       - ./batch:/opt/project/batch
       - ./data_quality:/opt/project/data_quality
+      - ./lakehouse/iceberg:/opt/project/lakehouse/iceberg:ro
       - /var/run/docker.sock:/var/run/docker.sock
     command: bash -lc "airflow db migrate && (airflow users create --username "$${_AIRFLOW_WWW_USER_USERNAME}" --password "$${_AIRFLOW_WWW_USER_PASSWORD}" --firstname Platform --lastname Admin --role Admin --email admin@example.local || true) && airflow standalone"
     networks: [platform]
@@ -260,6 +265,8 @@ services:
     image: danielqsj/kafka-exporter:latest
     mem_limit: 128m
     profiles: [monitoring]
+    depends_on: [kafka]
+    restart: unless-stopped
     command:
       - "--kafka.server=kafka:29092"
       - "--web.listen-address=:9308"
@@ -269,18 +276,19 @@ services:
     networks: [platform]
 
   statsd-exporter:
-    image: prom/statsd-exporter:v1.34.0
+    image: prom/statsd-exporter:v0.27.2
     mem_limit: 96m
     profiles: [monitoring]
     command:
-      - "--statsd.listen-addr=:8125"
+      - "--statsd.listen-udp=:8125"
+      - "--statsd.parse-dogstatsd-tags"
       - "--log.level=info"
     environment:
       - STATSD_DEFAULT_INTERVAL=10s
     networks: [platform]
 
   cadvisor:
-    image: google/cadvisor:v0.47.0
+    image: gcr.io/cadvisor/cadvisor:v0.47.0
     mem_limit: 256m
     profiles: [monitoring]
     volumes:
